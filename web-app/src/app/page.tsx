@@ -84,6 +84,13 @@ export default function Home() {
     fetchDashboardData(true);
   };
 
+  // Double-layer fallback for KPIs to scale them perfectly even if Apps Script has cached/old calculations
+  const rawAvgProfit = dashboardData.kpis.avgProfit;
+  const avgProfitVal = (rawAvgProfit !== 0 && Math.abs(rawAvgProfit) < 1.0) ? rawAvgProfit * 100 : rawAvgProfit;
+  
+  const rawWinRate = dashboardData.kpis.winRate;
+  const winRateVal = (rawWinRate !== 0 && Math.abs(rawWinRate) < 1.0) ? rawWinRate * 100 : rawWinRate;
+
   return (
     <main className="min-h-screen bg-background text-foreground p-6 md:p-12 space-y-8 animate-in fade-in duration-500">
       {/* Header */}
@@ -161,9 +168,11 @@ export default function Home() {
                 <Percent className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{dashboardData.kpis.avgProfit}%</div>
+                <div className="text-2xl font-bold">
+                  {avgProfitVal.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
+                </div>
                 <p className="text-xs text-emerald-500 mt-1">
-                  {dashboardData.kpis.avgProfit >= 4.0 ? "✓ Safely above 4% target" : "Under 4% target / Cut loss included"}
+                  {avgProfitVal >= 4.0 ? "✓ Safely above 4% target" : "Under 4% target / Cut loss included"}
                 </p>
               </CardContent>
             </Card>
@@ -176,8 +185,8 @@ export default function Home() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className={`text-2xl font-bold ${dashboardData.kpis.winRate >= 80 ? "text-emerald-500" : "text-amber-500"}`}>
-                  {dashboardData.kpis.winRate}%
+                <div className={`text-2xl font-bold ${winRateVal >= 80 ? "text-emerald-500" : "text-amber-500"}`}>
+                  {winRateVal.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">Sells successfully matched for profit</p>
               </CardContent>

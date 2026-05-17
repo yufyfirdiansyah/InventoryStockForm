@@ -91,31 +91,41 @@ export function PnLTable({ data = [] }: PnLTableProps) {
               </TableCell>
             </TableRow>
           ) : (
-            data.map((item) => (
-              <TableRow key={item.id} className="hover:bg-muted/50 transition-colors">
-                <TableCell className="font-semibold text-primary">{item.ticker}</TableCell>
-                <TableCell className="text-muted-foreground">{item.trader}</TableCell>
-                <TableCell>{item.tanggal_jual}</TableCell>
-                <TableCell className="text-right font-medium">{item.lot_terjual}</TableCell>
-                <TableCell className="text-right">
-                  Rp {Math.round(item.cogs).toLocaleString("id-ID")}
-                </TableCell>
-                <TableCell className="text-right">
-                  Rp {Math.round(item.net_sell).toLocaleString("id-ID")}
-                </TableCell>
-                <TableCell className={`text-right font-semibold ${item.profit >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
-                  {item.profit >= 0 ? "+" : ""}Rp {Math.round(item.profit).toLocaleString("id-ID")}
-                </TableCell>
-                <TableCell className={`text-right font-bold ${item.profit_pct >= 4.0 ? "text-emerald-500" : "text-amber-500"}`}>
-                  {item.profit_pct.toLocaleString("id-ID")}%
-                </TableCell>
-                <TableCell className="text-right">
-                  <Badge variant="outline" className={`border-emerald-500/30 text-emerald-500 bg-emerald-500/5 ${item.profit_pct >= 4.0 ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/5" : "border-amber-500/30 text-amber-500 bg-amber-500/5"}`}>
-                    {item.status}
-                  </Badge>
-                </TableCell>
-              </TableRow>
-            ))
+            data.map((item) => {
+              // Double-layered fallback: calculate percentage from raw profit and cogs to be 100% correct
+              let pctToDisplay = item.profit_pct;
+              if (item.cogs && item.cogs > 0) {
+                pctToDisplay = (item.profit / item.cogs) * 100;
+              } else if (pctToDisplay && Math.abs(pctToDisplay) <= 1.0) {
+                pctToDisplay = pctToDisplay * 100;
+              }
+              
+              return (
+                <TableRow key={item.id} className="hover:bg-muted/50 transition-colors">
+                  <TableCell className="font-semibold text-primary">{item.ticker}</TableCell>
+                  <TableCell className="text-muted-foreground">{item.trader}</TableCell>
+                  <TableCell>{item.tanggal_jual}</TableCell>
+                  <TableCell className="text-right font-medium">{item.lot_terjual}</TableCell>
+                  <TableCell className="text-right">
+                    Rp {Math.round(item.cogs).toLocaleString("id-ID")}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    Rp {Math.round(item.net_sell).toLocaleString("id-ID")}
+                  </TableCell>
+                  <TableCell className={`text-right font-semibold ${item.profit >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                    {item.profit >= 0 ? "+" : ""}Rp {Math.round(item.profit).toLocaleString("id-ID")}
+                  </TableCell>
+                  <TableCell className={`text-right font-bold ${pctToDisplay >= 4.0 ? "text-emerald-500" : "text-amber-500"}`}>
+                    {pctToDisplay.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Badge variant="outline" className={`border-emerald-500/30 text-emerald-500 bg-emerald-500/5 ${pctToDisplay >= 4.0 ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/5" : "border-amber-500/30 text-amber-500 bg-amber-500/5"}`}>
+                      {item.status}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              );
+            })
           )}
         </TableBody>
       </Table>
