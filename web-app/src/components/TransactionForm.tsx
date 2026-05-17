@@ -16,7 +16,11 @@ import { Loader2 } from "lucide-react";
 // Google Apps Script API Endpoint URL (Loaded securely from .env.local, never exposed to Git)
 const GOOGLE_SCRIPT_URL = process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL || "";
 
-export function TransactionForm() {
+export interface TransactionFormProps {
+  onSuccess?: () => void;
+}
+
+export function TransactionForm({ onSuccess }: TransactionFormProps) {
   const [traderName, setTraderName] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -88,6 +92,9 @@ export function TransactionForm() {
       setKomisi("");
       setKondisi("");
       setScreenshot("");
+      
+      // Trigger live refresh
+      onSuccess?.();
       
     } catch (err) {
       setError("Gagal mengirim data. Silakan periksa koneksi internet Anda.");

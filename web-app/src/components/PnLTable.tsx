@@ -49,7 +49,24 @@ const mockPnLHistory = [
   },
 ];
 
-export function PnLTable() {
+export interface PnLItem {
+  id: string;
+  ticker: string;
+  trader: string;
+  tanggal_jual: string;
+  lot_terjual: number;
+  cogs: number;
+  net_sell: number;
+  profit: number;
+  profit_pct: number;
+  status: string;
+}
+
+interface PnLTableProps {
+  data?: PnLItem[];
+}
+
+export function PnLTable({ data = [] }: PnLTableProps) {
   return (
     <div className="rounded-md border border-border bg-card text-card-foreground shadow">
       <Table>
@@ -67,31 +84,39 @@ export function PnLTable() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {mockPnLHistory.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell className="font-medium">{item.ticker}</TableCell>
-              <TableCell>{item.trader}</TableCell>
-              <TableCell>{item.tanggal_jual}</TableCell>
-              <TableCell className="text-right">{item.lot_terjual}</TableCell>
-              <TableCell className="text-right">
-                Rp {item.cogs.toLocaleString("id-ID")}
-              </TableCell>
-              <TableCell className="text-right">
-                Rp {item.net_sell.toLocaleString("id-ID")}
-              </TableCell>
-              <TableCell className={`text-right font-semibold ${item.profit >= 0 ? "text-green-500" : "text-red-500"}`}>
-                {item.profit >= 0 ? "+" : ""}Rp {item.profit.toLocaleString("id-ID")}
-              </TableCell>
-              <TableCell className={`text-right font-bold ${item.profit_pct >= 4.0 ? "text-emerald-500" : "text-amber-500"}`}>
-                {item.profit_pct}%
-              </TableCell>
-              <TableCell className="text-right">
-                <Badge variant="outline" className="border-emerald-500 text-emerald-500 bg-emerald-500/10">
-                  {item.status}
-                </Badge>
+          {data.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={9} className="text-center py-8 text-muted-foreground text-sm">
+                No realized profit records yet. Submit a matching <span className="text-emerald-500 font-bold">SELL</span> transaction to trigger a smart profit match!
               </TableCell>
             </TableRow>
-          ))}
+          ) : (
+            data.map((item) => (
+              <TableRow key={item.id} className="hover:bg-muted/50 transition-colors">
+                <TableCell className="font-semibold text-primary">{item.ticker}</TableCell>
+                <TableCell className="text-muted-foreground">{item.trader}</TableCell>
+                <TableCell>{item.tanggal_jual}</TableCell>
+                <TableCell className="text-right font-medium">{item.lot_terjual}</TableCell>
+                <TableCell className="text-right">
+                  Rp {Math.round(item.cogs).toLocaleString("id-ID")}
+                </TableCell>
+                <TableCell className="text-right">
+                  Rp {Math.round(item.net_sell).toLocaleString("id-ID")}
+                </TableCell>
+                <TableCell className={`text-right font-semibold ${item.profit >= 0 ? "text-emerald-500" : "text-rose-500"}`}>
+                  {item.profit >= 0 ? "+" : ""}Rp {Math.round(item.profit).toLocaleString("id-ID")}
+                </TableCell>
+                <TableCell className={`text-right font-bold ${item.profit_pct >= 4.0 ? "text-emerald-500" : "text-amber-500"}`}>
+                  {item.profit_pct}%
+                </TableCell>
+                <TableCell className="text-right">
+                  <Badge variant="outline" className={`border-emerald-500/30 text-emerald-500 bg-emerald-500/5 ${item.profit_pct >= 4.0 ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/5" : "border-amber-500/30 text-amber-500 bg-amber-500/5"}`}>
+                    {item.status}
+                  </Badge>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
         </TableBody>
       </Table>
     </div>

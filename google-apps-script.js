@@ -22,6 +22,145 @@ function doPost(e) {
 }
 
 /**
+ * Handle incoming dashboard query requests from the Web App API (Next.js)
+ */
+function doGet(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    
+    // 1. Create a transaction lookup map to resolve trader names for realized PnL entries
+    const txSheet = ss.getSheetByName("Transactions_Log");
+    const txTraderMap = {};
+    if (txSheet) {
+      const txValues = txSheet.getDataRange().getValues();
+      const txHeaders = txValues[0];
+      const idIdx = txHeaders.indexOf("ID");
+      const traderIdx = txHeaders.indexOf("Nama_Trader");
+      if (idIdx !== -1 && traderIdx !== -1) {
+        for (let i = 1; i < txValues.length; i++) {
+          txTraderMap[txValues[i][idIdx]] = txValues[i][traderIdx];
+        }
+      }
+    }
+    
+    // 2. Fetch Open Inventory Lots
+    const invSheet = ss.getSheetByName("Inventory_Lots");
+    const invData = [];
+    if (invSheet) {
+      const values = invSheet.getDataRange().getValues();
+      const headers = values[0];
+      const idBeliIdx = headers.indexOf("ID_Beli");
+      const tickerIdx = headers.indexOf("Ticker");
+      const tglBeliIdx = headers.indexOf("Tanggal_Beli");
+      const hrgBeliIdx = headers.indexOf("Harga_Beli");
+      const komBeliIdx = headers.indexOf("Komisi_Beli");
+      const lotAwalIdx = headers.indexOf("Lot_Awal");
+      const lotTersisaIdx = headers.indexOf("Lot_Tersisa");
+      const targetIdx = headers.indexOf("Target_Sell_Price_4Pct");
+      const statusIdx = headers.indexOf("Status");
+      
+      for (let i = 1; i < values.length; i++) {
+        const row = values[i];
+        if (row[statusIdx] === "OPEN") {
+          const lotTersisa = parseInt(row[lotTersisaIdx]);
+          const hargaBeli = parseFloat(row[hrgBeliIdx]);
+          const lotAwal = parseInt(row[lotAwalIdx]);
+          const komisiBeli = parseFloat(row[komBeliIdx]);
+          // COGS = Buy Price * Lot_Tersisa * 100 + Proportional Buy Fee
+          const cogsVal = (hargaBeli * lotTersisa * LOT_MULTIPLIER) + (komisiBeli * (lotTersisa / lotAwal));
+          
+          invData.push({
+            id: row[idBeliIdx],
+            ticker: row[tickerIdx],
+            tanggal_beli: row[tglBeliIdx] instanceof Date ? row[tglBeliIdx].toISOString().split('T')[0] : row[tglBeliIdx],
+            harga_beli: hargaBeli,
+            lot_tersisa: lotTersisa,
+            cogs: cogsVal,
+            target_sell_price: parseFloat(row[targetIdx]),
+            status: row[statusIdx]
+          });
+        }
+      }
+    }
+    
+    // 3. Fetch Realized PnL History
+    const pnlSheet = ss.getSheetByName("Realized_PnL");
+    const pnlData = [];
+    let totalPnL = 0;
+    let profitMatches = 0;
+    let totalMatches = 0;
+    let sumProfitPct = 0;
+    
+    if (pnlSheet) {
+      const values = pnlSheet.getDataRange().getValues();
+      const headers = values[0];
+      const idJualIdx = headers.indexOf("ID_Jual");
+      const idBeliIdx = headers.indexOf("ID_Beli_Matched");
+      const tickerIdx = headers.indexOf("Ticker");
+      const tglJualIdx = headers.indexOf("Tanggal_Jual");
+      const lotTerjualIdx = headers.indexOf("Lot_Terjual");
+      const cogsIdx = headers.indexOf("COGS");
+      const netSellIdx = headers.indexOf("Net_Sell_Value");
+      const profitIdx = headers.indexOf("Realized_Profit");
+      const pctIdx = headers.indexOf("Profit_Percentage");
+      const statusIdx = headers.indexOf("Status");
+      
+      for (let i = 1; i < values.length; i++) {
+        const row = values[i];
+        const profitVal = parseFloat(row[profitIdx]);
+        const profitPct = parseFloat(row[pctIdx].toString().replace("%", ""));
+        
+        totalPnL += profitVal;
+        totalMatches++;
+        sumProfitPct += profitPct;
+        if (profitVal >= 0) {
+          profitMatches++;
+        }
+        
+        const idJual = row[idJualIdx];
+        
+        pnlData.push({
+          id: idJual + "-" + row[idBeliIdx],
+          ticker: row[tickerIdx],
+          trader: txTraderMap[idJual] || "System Match",
+          tanggal_jual: row[tglJualIdx] instanceof Date ? row[tglJualIdx].toISOString().split('T')[0] : row[tglJualIdx],
+          lot_terjual: parseInt(row[lotTerjualIdx]),
+          cogs: parseFloat(row[cogsIdx]),
+          net_sell: parseFloat(row[netSellIdx]),
+          profit: profitVal,
+          profit_pct: profitPct,
+          status: row[statusIdx]
+        });
+      }
+    }
+    
+    // Calculate final metrics
+    const winRate = totalMatches > 0 ? (profitMatches / totalMatches) * 100 : 100;
+    const avgProfit = totalMatches > 0 ? (sumProfitPct / totalMatches) : 0;
+    let activeLots = 0;
+    invData.forEach(item => { activeLots += item.lot_tersisa; });
+    
+    const responseData = {
+      inventory: invData,
+      pnl: pnlData,
+      kpis: {
+        totalPnL: totalPnL,
+        winRate: parseFloat(winRate.toFixed(2)),
+        avgProfit: parseFloat(avgProfit.toFixed(2)),
+        activeLots: activeLots
+      }
+    };
+    
+    return ContentService.createTextOutput(JSON.stringify(responseData))
+      .setMimeType(ContentService.MimeType.JSON);
+      
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: error.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+/**
  * Function to record a transaction and execute matching rules
  */
 function recordTransaction(tx) {
