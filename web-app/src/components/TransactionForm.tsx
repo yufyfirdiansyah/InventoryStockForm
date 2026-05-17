@@ -113,7 +113,7 @@ export function TransactionForm() {
       {/* Trader Name */}
       <div className="space-y-2">
         <Label htmlFor="trader-name">Nama Trader</Label>
-        <Select value={traderName} onValueChange={setTraderName}>
+        <Select value={traderName} onValueChange={(val) => setTraderName(val || "")}>
           <SelectTrigger id="trader-name">
             <SelectValue placeholder="Pilih Nama Trader" />
           </SelectTrigger>
@@ -159,7 +159,7 @@ export function TransactionForm() {
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="aksi">Aksi</Label>
-          <Select value={aksi} onValueChange={setAksi}>
+          <Select value={aksi} onValueChange={(val) => setAksi(val || "")}>
             <SelectTrigger id="aksi">
               <SelectValue placeholder="Pilih Aksi" />
             </SelectTrigger>
@@ -208,7 +208,7 @@ export function TransactionForm() {
       {/* Kondisi Selector */}
       <div className="space-y-2">
         <Label htmlFor="kondisi">Kondisi</Label>
-        <Select value={kondisi} onValueChange={setKondisi}>
+        <Select value={kondisi} onValueChange={(val) => setKondisi(val || "")}>
           <SelectTrigger id="kondisi">
             <SelectValue placeholder="Pilih Kondisi Transaksi" />
           </SelectTrigger>
