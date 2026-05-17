@@ -107,7 +107,7 @@ export function PnLTable({ data = [] }: PnLTableProps) {
                   {item.profit >= 0 ? "+" : ""}Rp {Math.round(item.profit).toLocaleString("id-ID")}
                 </TableCell>
                 <TableCell className={`text-right font-bold ${item.profit_pct >= 4.0 ? "text-emerald-500" : "text-amber-500"}`}>
-                  {item.profit_pct}%
+                  {item.profit_pct.toLocaleString("id-ID")}%
                 </TableCell>
                 <TableCell className="text-right">
                   <Badge variant="outline" className={`border-emerald-500/30 text-emerald-500 bg-emerald-500/5 ${item.profit_pct >= 4.0 ? "border-emerald-500/30 text-emerald-500 bg-emerald-500/5" : "border-amber-500/30 text-amber-500 bg-amber-500/5"}`}>

@@ -108,7 +108,15 @@ function doGet(e) {
       for (let i = 1; i < values.length; i++) {
         const row = values[i];
         const profitVal = parseFloat(row[profitIdx]);
-        const profitPct = parseFloat(row[pctIdx].toString().replace("%", ""));
+        
+        const rawPct = row[pctIdx];
+        let profitPct = 0;
+        if (typeof rawPct === "number") {
+          profitPct = rawPct * 100;
+        } else {
+          profitPct = parseFloat(rawPct.toString().replace("%", "")) || 0;
+        }
+        profitPct = parseFloat(profitPct.toFixed(2));
         
         totalPnL += profitVal;
         totalMatches++;
